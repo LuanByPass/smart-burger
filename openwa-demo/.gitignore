@@ -1,0 +1,8 @@
+/node_modules/
+/.open-wa/
+/_IGNORE_*/
+/*.data.json
+/*.data.json.*
+.env
+.env.*
+!.env.example

@@ -1,0 +1,8 @@
+openwa-demo/
+.env*
+.next/
+.next-dev/
+node_modules/
+artifacts/
+*.log
+*.tsbuildinfo

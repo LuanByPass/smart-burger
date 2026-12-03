@@ -1,0 +1,13 @@
+node_modules/
+.next/
+.next-dev/
+*.tsbuildinfo
+*.log
+artifacts/
+.vercel/
+.open-wa/
+*.data.json
+*.data.json.*
+.DS_Store
+.env*
+!.env.example

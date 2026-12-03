@@ -1,0 +1,32 @@
+.public-menu { max-width:1280px; margin:0 auto; padding:clamp(1rem,4vw,3rem); }
+.public-menu-header { display:flex; align-items:flex-end; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+.public-menu-header h1 { font-size:clamp(2.5rem,6vw,5rem); line-height:1; margin:.4rem 0 0; }
+.menu-brand,.public-menu-nav a,.menu-sheet h2 { display:flex; align-items:center; gap:.5rem; }
+.menu-brand { font-weight:800; color:var(--green); }
+.public-menu-nav { display:flex; flex-wrap:wrap; gap:.5rem; margin:1.25rem 0; }
+.public-menu-nav a { color:var(--ink); border:1px solid var(--line); padding:.55rem .8rem; border-radius:2rem; text-decoration:none; }
+.public-menu-nav a:hover { background:var(--paper); }
+.menu-sheet { min-width:0; aspect-ratio:16/9; padding:clamp(1rem,2.4vw,2rem); margin-bottom:1rem; border-radius:1.1rem; background:var(--paper); border:1px solid var(--line); scroll-margin-top:1rem; }
+.menu-sheet h2 { margin:0 0 1rem; font-size:clamp(1.45rem,3vw,2.4rem); }
+.menu-sheet-grid { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.55rem; }
+.menu-sheet-item { min-width:0; overflow:hidden; border:1px solid var(--line); border-radius:.7rem; background:var(--cream); }
+.menu-sheet-item .food-image { height:clamp(3rem,6vw,4.9rem); aspect-ratio:auto; }
+.menu-sheet-item .food-image img { width:100%; height:100%; object-fit:cover; }
+.menu-sheet-item > div:last-child { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:.2rem .5rem; padding:.45rem .55rem; }
+.menu-sheet-item h3,.menu-sheet-item strong { font-family:inherit; font-size:.82rem; line-height:1.25; margin:0; }
+.menu-sheet-item strong { white-space:nowrap; color:var(--green); }
+.public-menu-footer { font-size:.8rem; color:var(--muted); }
+@media (max-width:760px) {
+  .menu-sheet { aspect-ratio:auto; }
+  .menu-sheet-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .menu-sheet-item .food-image { height:clamp(4.5rem,18vw,8rem); }
+}
+@media print {
+  @page { size:landscape; margin:8mm; }
+  .public-menu { max-width:none; padding:0; }
+  .public-menu-header,.public-menu-nav,.public-menu-footer { display:none; }
+  .menu-sheet { aspect-ratio:16/9; margin:0; break-inside:avoid; padding:10mm; }
+  .menu-sheet + .menu-sheet { break-before:page; }
+  .menu-sheet-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  .menu-sheet-item .food-image { height:15mm; }
+}
