@@ -7,11 +7,12 @@ import {money} from '../lib/types';
 import { Icon } from './Icon';
 import { api, errorMessage } from '../lib/api';
 import {isUUID} from '../lib/validation';
+import {ChefSupport} from './ChefSupport';
 
-type Message = { role: 'user' | 'assistant'; text: string };
+type Message = { role: 'user' | 'assistant'; text: string; pedidoId?:string };
 const prompts = ['Um combo de até R$ 45', 'Quero uma opção sem carne', 'Gosto de um toque picante'];
 
-function ChatMessage({role,text}:Message) {
+function ChatMessage({role,text,pedidoId}:Message) {
   const chef = role === 'assistant';
   const displayText = chef
     ? text.replace(/[ \t]*\(\s*id\s*[:#]?\s*\d+\s*\)/gi,'')
@@ -20,7 +21,7 @@ function ChatMessage({role,text}:Message) {
     <small className="message-author">{chef && <Icon name="spark" size={15}/>}
       {chef ? 'Chef Smart' : 'Você'}
     </small>
-    <div className="bubble">{displayText}</div>
+    <div className="bubble">{displayText}{pedidoId && <p><a href={'/?area=pedidos#pedido='+encodeURIComponent(pedidoId)}>Abrir em Meus pedidos</a></p>}</div>
   </div>;
 }
 
@@ -54,16 +55,19 @@ export function Assistant({ onBrowse,cartProps,userId }: { userId:string|null; o
     if (busy || text.trim().length < 1) return;
     setBusy(true); setError('');
     try {
-      const data = await api<{ resposta: string; itens?:typeof items; modalidade?:typeof method }>('/api/ia', 'POST', { pergunta: text.trim(),itens:items,historico:messages.slice(-6).map(m=>({...m,text:m.text.slice(0,700)})) });
+      const data = await api<{ resposta: string; itens?:typeof items; modalidade?:typeof method; pedidoId?:string }>('/api/ia', 'POST', { pergunta: text.trim(),itens:items,historico:messages.slice(-6).map(m=>({role:m.role,text:m.text.slice(0,700)})) });
       if(data.itens)setItems(data.itens);
       if(data.modalidade)setMethod(data.modalidade);
-      setMessages(previous => [...previous, { role: 'user', text: text.trim() }, { role: 'assistant', text: data.resposta }]);
+      setMessages(previous => [...previous, { role: 'user', text: text.trim() }, { role: 'assistant', text: data.resposta,pedidoId:data.pedidoId }]);
       setQuestion('');
     } catch (cause) { setError(errorMessage(cause)); setQuestion(text); }
     finally { setBusy(false); }
   }
   return <section className="assistant-page" aria-labelledby="assistant-title">
     <div className="page-intro"><span className="eyebrow"><Icon name="spark" size={15}/> UMA AJUDINHA NA ESCOLHA</span><h1 id="assistant-title">Sua fome tem um match.</h1><p>Conte o que você gosta. O Chef Smart encontra uma combinação no nosso cardápio.</p></div>
+    <div className="prompt-list chef-actions">
+      {['Onde está meu pedido?','Como faço para pagar?','Quero repetir meu último pedido','Somos quatro e temos R$ 120'].map(prompt=><button key={prompt} type="button" disabled={busy} onClick={()=>void ask(prompt)}>{prompt}</button>)}
+    </div>
     <div className="assistant-layout">
       <div className="chat-panel"><div className="chat-header"><div className="chef-avatar"><Icon name="spark" size={24}/></div><div><h2>Chef Smart</h2><span>Seu assistente de sabores</span></div><span className="ai-label">IA</span></div>
         <div className="chat-messages" role="log" aria-live="polite" aria-label="Conversa com o Chef Smart">
@@ -89,6 +93,7 @@ export function Assistant({ onBrowse,cartProps,userId }: { userId:string|null; o
           </form>
         </section>}
         {messages.length === 0 && <div className="prompt-list">{prompts.map(prompt => <button disabled={busy} type="button" key={prompt} onClick={() => { setQuestion(prompt); void ask(prompt); }}>{prompt}<Icon name="arrow" size={14}/></button>)}</div>}
+        <ChefSupport key={userId} userId={userId} onAsk={ask} busy={busy}/>
         <form className="chat-form" onSubmit={event => { event.preventDefault(); void ask(question); }}>
           {error && <p role="alert" className="inline-error">{error}</p>}
           <label className="sr-only" htmlFor="chef-question">Pergunte ao Chef Smart</label><div className="chat-input"><textarea id="chef-question" value={question} onChange={event => setQuestion(event.target.value)} required minLength={1} maxLength={500} placeholder="Ex.: quero dois Classic Smash e uma batata para retirada" disabled={busy} rows={2}/><button className="send-button" disabled={busy || question.trim().length < 1} aria-label="Enviar pergunta"><Icon name="send" size={20}/></button></div><div className="chat-form-meta"><span>Não envie dados pessoais.</span><span>{question.length}/500</span></div>

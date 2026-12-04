@@ -51,7 +51,7 @@ export async function GET(req: Request) {
   if (!isUUID(id)) return fail('Pedido inválido.');
   try {
     const [order] = await db()`SELECT pix_tentativa,pix_pagamento,pagamento FROM pedidos
-      WHERE id=${id} AND usuario_id=${user.id}`;
+      WHERE id=${id} AND mesa IS NULL AND usuario_id=${user.id}`;
     if (!order) return fail('Pedido não encontrado.',404);
     if (order.pagamento==='pago') return Response.json({estado:'pago'},noStore);
     if (!order.pix_pagamento) return Response.json({estado:'dados'},noStore);
@@ -67,7 +67,7 @@ export async function PATCH(req: Request) {
   const id = body.id;
   try {
     const [order] = await db()`SELECT pix_tentativa,pix_pagamento,pagamento FROM pedidos
-      WHERE id=${id} AND usuario_id=${user.id} AND status<>'cancelado'`;
+      WHERE id=${id} AND mesa IS NULL AND usuario_id=${user.id} AND status<>'cancelado'`;
     if (!order) return fail('Pedido não encontrado.',404);
     if (order.pagamento==='pago') return Response.json({estado:'pago'},noStore);
     if (order.pagamento!=='pendente') return fail('O pedido não está aguardando pagamento.',409);
@@ -111,7 +111,7 @@ export async function POST(req: Request) {
     // Fix the payment method and price before contacting the provider. Retries reuse the same key and payer.
     const [order] = await sql`UPDATE pedidos SET pix_tentativa=COALESCE(pix_tentativa,gen_random_uuid()),
       pix_pagador_hash=COALESCE(pix_pagador_hash,${payerHash})
-      WHERE id=${id} AND usuario_id=${user.id} AND pagamento='pendente' AND status='recebido'
+      WHERE id=${id} AND mesa IS NULL AND usuario_id=${user.id} AND pagamento='pendente' AND status='recebido'
       AND checkout_url IS NULL AND (pix_pagador_hash IS NULL OR pix_pagador_hash=${payerHash})
       RETURNING pix_tentativa,pix_pagamento,callback_token,cupom`;
     if (!order) return fail('Consulte o pedido. Se já iniciou um Pix, use os mesmos dados do pagador.',409);

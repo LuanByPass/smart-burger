@@ -1,4 +1,5 @@
 'use client';
+import {useId} from 'react';
 import {CouponTotal} from './CouponTotal';
 import { Delivery, addressFromForm } from './Delivery';
 import { Icon } from './Icon';
@@ -24,13 +25,14 @@ export type CartProps = {
 };
 
 export function Cart({ products, cart, onQuantity, onCheckout, busy, error, onBrowse,payments,guided,coupons,savedAddress }: CartProps) {
+  const titleId=useId();
 
   const items = products.filter(product => cart[product.id] > 0);
   const count = items.reduce((sum, product) => sum + cart[product.id], 0);
   const total = items.reduce((sum, product) => sum + product.preco_centavos * cart[product.id], 0);
-  return <aside className="cart-card" aria-labelledby="cart-title">
-    <div className="cart-title"><div className="cart-heading-icon"><Icon name="bag"/></div><h2 id="cart-title">Seu pedido</h2><span className="count-pill">{count}</span></div>
-    <div className="cart-body">
+  return <aside className="cart-card" aria-labelledby={titleId}>
+    <div className="cart-title"><div className="cart-heading-icon"><Icon name="bag"/></div><h2 id={titleId}>Seu pedido</h2><span className="count-pill">{count}</span></div>
+    <div className="cart-body" tabIndex={0} role="region" aria-label="Itens e finalização do pedido">
       {!items.length ? <div className="empty-cart"><div className="empty-bag"><Icon name="bag" size={38}/><span>+</span></div><h3>Tá faltando sabor aqui.</h3><p>Escolha seu burger favorito.<br/>A gente cuida da combinação.</p><button type="button" className="text-button" onClick={onBrowse}>Explorar cardápio <Icon name="arrow" size={16}/></button></div> : <>
         <div className="cart-items">{items.map(product => <div className="cart-item" key={product.id}>
           <FoodImage src={productStyle(product).image} alt=""/>

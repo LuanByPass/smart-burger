@@ -1,13 +1,15 @@
 'use client';
 import {useRef,useState,type ReactNode} from 'react';
 import {api,errorMessage} from '../lib/api';
+import {Comandas} from './Comandas';
 import {Admin} from './Admin';
 import {Profile} from './Profile';
 import {PhoneInput} from './PhoneInput';
 import type {DeliveryAddress} from '../lib/delivery';
-export type AccountUser={id:string;nome:string;papel:'comprador'|'dono';endereco?:DeliveryAddress|null};
+export type AccountUser={id:string;nome:string;papel:'comprador'|'dono'|'atendente';endereco?:DeliveryAddress|null};
 export function Account({initialUser,shop}:{initialUser:AccountUser|null;shop:(id:string|null,login:(checkout?:boolean)=>void,address?:DeliveryAddress|null)=>ReactNode}) {
   const [user,setUser]=useState<AccountUser|null>(initialUser),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+  const [ownerShop,setOwnerShop]=useState(false);
   const [mode,setMode]=useState<'login'|'cadastro'|'anterior'|'vincular'>('login');
 
 
@@ -18,9 +20,9 @@ export function Account({initialUser,shop}:{initialUser:AccountUser|null;shop:(i
   function login(forCheckout=false){
     setCheckout(forCheckout);switchMode('login');dialog.current?.showModal();
   }
-  return <>{user && <div className="account-bar"><span>{user.nome} · {user.papel==='dono'?'Administração':'Minha conta'}</span><Profile onSave={setUser}/><button disabled={busy} onClick={async()=>{
+  return <>{user && <div className="account-bar"><span>{user.nome} · {user.papel==='dono'?'Administração':user.papel==='atendente'?'Atendimento presencial':'Minha conta'}</span>{user.papel==='dono' && <button onClick={()=>{setOwnerShop(v=>!v);window.scrollTo(0,0);}}>{ownerShop?'Voltar ao painel':'Acessar loja'}</button>}{user.papel!=='atendente' && <Profile onSave={setUser}/>}<button disabled={busy} onClick={async()=>{
     setBusy(true);try{await api('/api/conta','DELETE');history.replaceState(null,'','/');window.location.replace('/');}catch(e){setError(errorMessage(e));}finally{setBusy(false);}
-  }}>Sair</button>{error && <span role="alert">{error}</span>}</div>}{user?.papel==='dono'?<Admin/>:shop(user?.id ?? null,login,user?.endereco)}
+  }}>Sair</button>{error && <span role="alert">{error}</span>}</div>}{user?.papel==='atendente'?<main className="admin-page"><Comandas/></main>:user?.papel==='dono'&&!ownerShop?<Admin/>:shop(user?.id ?? null,login,user?.endereco)}
   <dialog className="login-dialog" ref={dialog} onClose={()=>dialog.current?.querySelector('form')?.reset()} aria-labelledby="login-title" onCancel={e=>{if(busy)e.preventDefault();}}><section className="account-panel"><button className="login-close" disabled={busy} onClick={()=>dialog.current?.close()} aria-label="Fechar login">×</button><span className="eyebrow">Smart Burger</span><h1 id="login-title">{pending?'Confirme seu WhatsApp':mode==='cadastro'?'Criar minha conta':mode==='vincular'?'Vincular celular':'Entrar na sua conta'}</h1>
     {pending?<p>Digite o código de seis dígitos enviado para {pending.celular}. Ele vale por cinco minutos.</p>:checkout && <p>Seu pedido fica no carrinho enquanto você entra.</p>}
     <form className="account-form" key={pending?.desafio || mode} onSubmit={async e=>{

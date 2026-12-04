@@ -16,6 +16,14 @@ export async function sendWhatsApp(phone:string, content:string) {
   const chatId = typeof resolved?.id === 'string' ? resolved.id : resolved?.id?._serialized;
   if (!resolved?.canReceiveMessage || typeof chatId !== 'string' || !/^\d+@(c\.us|lid|s\.whatsapp\.net)$/.test(chatId))
     throw new WhatsAppError('OpenWA não conseguiu confirmar o destinatário para este celular.');
+  await sendWhatsAppChat(chatId,content);
+}
+
+export async function sendWhatsAppChat(chatId:string,content:string) {
+  const base = process.env.OPENWA_URL;
+  const key = process.env.OPENWA_API_KEY;
+  if (!base || !key || !/^\d{5,25}@(c\.us|lid|s\.whatsapp\.net)$/.test(chatId))
+    throw new WhatsAppError('Não foi possível usar a conversa do WhatsApp.');
   const response = await fetch(new URL('/api/messages/sendText',base), {
     method:'POST',
     headers:{'X-API-Key':key,'Content-Type':'application/json'},

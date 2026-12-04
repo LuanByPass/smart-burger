@@ -18,7 +18,7 @@ export async function POST(req:Request){
       jsonb_agg(jsonb_build_object('id',i.produto_id::text,'title',i.nome_produto,'quantity',i.quantidade,
         'currency_id','BRL','unit_price',i.preco_centavos/100.0) ORDER BY i.id) AS items
       FROM pedidos p JOIN itens_pedido i ON i.pedido_id=p.id
-      WHERE p.id=${id} AND p.usuario_id=${user.id} AND p.pagamento='pendente' AND p.status<>'cancelado' GROUP BY p.id`;
+      WHERE p.id=${id} AND p.mesa IS NULL AND p.usuario_id=${user.id} AND p.pagamento='pendente' AND p.status<>'cancelado' GROUP BY p.id`;
     if(!order)return fail('Pedido indisponível para pagamento.',409);
     if(isFreeCoupon(order.cupom))return fail('Este pedido é gratuito.',409);
     if(order.pix_tentativa)return fail('Já existe um Pix para este pedido. Consulte-o em Meus pedidos.',409);
@@ -52,6 +52,6 @@ export async function PATCH(req:Request){
   if(!coupon)return fail('Informe o cupom.');
   if(!enabledCoupons().includes(coupon))return fail('Cupom indisponível.',403);
   const rows=await db()`UPDATE pedidos SET cupom=${coupon},pagamento=CASE WHEN ${isFreeCoupon(coupon)} THEN 'gratuito' ELSE pagamento END
-    WHERE id=${b.id} AND usuario_id=${user.id} AND pagamento='pendente' AND checkout_url IS NULL AND pix_tentativa IS NULL AND status='recebido' RETURNING id`;
+    WHERE id=${b.id} AND mesa IS NULL AND usuario_id=${user.id} AND pagamento='pendente' AND checkout_url IS NULL AND pix_tentativa IS NULL AND status='recebido' RETURNING id`;
   return rows.length?Response.json({ok:true}):fail('Só é possível aplicar o cupom antes de abrir o pagamento.',409);
 }

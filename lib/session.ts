@@ -17,6 +17,6 @@ export async function matches(password: string, stored: string) {
 export async function session() {
   const token = (await cookies()).get(cookieName)?.value;
   if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
-  const [row] = await db()`SELECT u.id,u.nome,u.papel,u.email,u.celular,u.endereco_padrao,s.token_hash FROM sessoes s JOIN usuarios u ON u.id=s.usuario_id WHERE s.token_hash=${digest(token)} AND expira_em>now()`;
+  const [row] = await db()`SELECT u.id,u.nome,u.papel,u.email,u.celular,u.endereco_padrao,s.token_hash FROM sessoes s JOIN usuarios u ON u.id=s.usuario_id WHERE s.token_hash=${digest(token)} AND expira_em>now() AND u.acesso_ativo`;
   return row || null;
 }

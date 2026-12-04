@@ -24,7 +24,7 @@ export async function GET(request: Request) {
         ELSE COALESCE(SUM(i.preco_centavos::bigint*i.quantidade),0) END AS total
       FROM pedidos p LEFT JOIN itens_pedido i ON i.pedido_id=p.id
       LEFT JOIN produtos pr ON pr.id=i.produto_id
-      WHERE p.usuario_id=${user.id} GROUP BY p.id ORDER BY p.criado_em DESC,p.id DESC`;
+      WHERE p.usuario_id=${user.id} AND p.mesa IS NULL GROUP BY p.id ORDER BY p.criado_em DESC,p.id DESC`;
     return Response.json(orders,{headers:{'Cache-Control':'private, no-store'}});
   }
   if (!isUUID(id)) return fail('Código inválido. Cole o código completo recebido ao finalizar.');
@@ -39,7 +39,7 @@ export async function GET(request: Request) {
           'preco_centavos', i.preco_centavos) ORDER BY i.id) AS itens
       FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id
       JOIN produtos pr ON pr.id = i.produto_id
-      WHERE p.id = ${id} AND (p.usuario_id IS NULL OR p.usuario_id=${user?.id ?? null}) GROUP BY p.id`;
+      WHERE p.id = ${id} AND p.mesa IS NULL AND (p.usuario_id IS NULL OR p.usuario_id=${user?.id ?? null}) GROUP BY p.id`;
     return rows.length ? Response.json(rows[0], { headers: { 'Cache-Control': 'no-store' } }) : fail('Pedido não encontrado. Confira o código e tente novamente.', 404);
   } catch {
     return fail('Não foi possível consultar o pedido. Tente novamente em instantes.', 503);
@@ -98,7 +98,7 @@ export async function PATCH(request: Request) {
   try {
     const sql = db();
     const user = await session();
-    const rows = await sql`UPDATE pedidos SET status = 'cancelado' WHERE id = ${body.id} AND status='recebido' AND checkout_url IS NULL AND pix_tentativa IS NULL AND pagamento<>'pago' AND (usuario_id IS NULL OR usuario_id=${user?.id ?? null}) RETURNING id,whatsapp,status`;
+    const rows = await sql`UPDATE pedidos SET status = 'cancelado' WHERE id = ${body.id} AND mesa IS NULL AND status='recebido' AND checkout_url IS NULL AND pix_tentativa IS NULL AND pagamento<>'pago' AND (usuario_id IS NULL OR usuario_id=${user?.id ?? null}) RETURNING id,whatsapp,status`;
     return rows.length ? Response.json({ ok: true, aviso:await notifyStatus(rows[0]) }) : fail('Pedido não encontrado.', 404);
   } catch {
     return fail('Não foi possível confirmar o cancelamento. Consulte o pedido novamente.', 503);

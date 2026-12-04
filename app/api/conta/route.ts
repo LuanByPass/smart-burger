@@ -33,8 +33,8 @@ export async function POST(req: Request) {
       const senha = body.senha;
       if (typeof senha !== 'string' || senha.length<8 || senha.length>128) return fail('Confira os dados de acesso.',401);
       const rows = emailLogin
-        ? await sql`SELECT id,nome,papel,senha_hash FROM usuarios WHERE email=${email}`
-        : await sql`SELECT id,nome,papel,senha_hash FROM usuarios WHERE celular=${phone}`;
+        ? await sql`SELECT id,nome,papel,senha_hash FROM usuarios WHERE email=${email} AND acesso_ativo`
+        : await sql`SELECT id,nome,papel,senha_hash FROM usuarios WHERE celular=${phone} AND acesso_ativo`;
       user = rows[0];
       if (!user || !(await matches(senha,user.senha_hash))) return fail('Confira os dados de acesso.',401);
     } else return fail('Solicitação inválida.');
