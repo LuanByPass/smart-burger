@@ -11,7 +11,7 @@ export async function GET(req:Request) {
   const orders = await db()`SELECT p.id,p.cliente,p.status,p.modalidade,p.endereco,p.criado_em,p.cupom,p.pagamento,p.observacao,(p.checkout_url IS NULL AND p.pix_tentativa IS NULL) as editavel,
     json_agg(json_build_object('id',i.id,'nome',COALESCE(i.nome_produto,pr.nome),'quantidade',i.quantidade) ORDER BY i.id) AS itens,
     string_agg(i.quantidade || ' × ' || COALESCE(i.nome_produto,pr.nome), ', ' ORDER BY i.id) AS resumo,
-    CASE p.cupom WHEN 'freall' THEN 0 WHEN '1cent' THEN 1 ELSE sum(i.quantidade::bigint*i.preco_centavos) END AS total
+    CASE WHEN p.cupom IN ('freall','alanna') THEN 0 WHEN p.cupom='1cent' THEN 1 ELSE sum(i.quantidade::bigint*i.preco_centavos) END AS total
     FROM pedidos p JOIN itens_pedido i ON p.id=i.pedido_id JOIN produtos pr ON pr.id=i.produto_id
     GROUP BY p.id ORDER BY p.criado_em DESC`;
   return Response.json(orders);

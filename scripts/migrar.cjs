@@ -8,6 +8,8 @@ async function main() {
   const statements = files.flatMap(file => fs.readFileSync(path.resolve(__dirname, '../sql', file), 'utf8').split(';').map(s => s.trim()).filter(Boolean));
   const history = fs.readFileSync(path.resolve(__dirname,'../sql/12-historico-pedidos.sql'),'utf8');
   statements.push(...history.split(/^-- statement\s*$/m).map(s=>s.trim()).filter(Boolean));
+  const coupons = fs.readFileSync(path.resolve(__dirname,'../sql/13-cupom-alanna.sql'),'utf8');
+  statements.push(...coupons.split(';').map(s=>s.trim()).filter(Boolean));
   await sql.transaction(statements.map(statement => sql.query(statement, [])));
   console.log('Migração de contas aplicada.');
 }

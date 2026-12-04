@@ -17,7 +17,7 @@ export async function confirmPayment(id:string, expectedOrder?:string){
     const [updated]=await sql`UPDATE pedidos p SET pagamento='pago',transacao=${'mp:'+id}
       WHERE p.id=${orderId} AND p.callback_token=${token} AND p.status<>'cancelado'
       AND p.pagamento='pendente'
-      AND (CASE p.cupom WHEN 'freall' THEN 0 WHEN '1cent' THEN 1 ELSE (SELECT sum(i.preco_centavos::bigint*i.quantidade) FROM itens_pedido i WHERE i.pedido_id=p.id) END)=${cents}
+      AND (CASE WHEN p.cupom IN ('freall','alanna') THEN 0 WHEN p.cupom='1cent' THEN 1 ELSE (SELECT sum(i.preco_centavos::bigint*i.quantidade) FROM itens_pedido i WHERE i.pedido_id=p.id) END)=${cents}
       RETURNING id,status,whatsapp`;
     if(updated){
       await notifyStatus(updated,'pagamento');

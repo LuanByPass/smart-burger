@@ -15,6 +15,8 @@ import { money, type Order, type Product } from '../lib/types';
 
 import type {DeliveryAddress} from '../lib/delivery';
 
+import type {Coupon} from '../lib/coupons';
+
 type Area = 'cardapio' | 'assistente' | 'pedidos';
 const categories: { name: string; value: string; icon: IconName }[] = [
   { name: 'Todos', value: 'Todos', icon: 'burger' },
@@ -24,10 +26,10 @@ const categories: { name: string; value: string; icon: IconName }[] = [
 ];
 
 
-export default function Home({initialUser,payments,coupons}:{coupons:boolean;payments:boolean;initialUser:AccountUser|null}) {
+export default function Home({initialUser,payments,coupons}:{coupons:Coupon[];payments:boolean;initialUser:AccountUser|null}) {
   return <Account initialUser={initialUser} shop={(id,login,address)=><Shop coupons={coupons} payments={payments} userId={id} login={login} savedAddress={address}/>}/>;
 }
-function Shop({userId,login,payments,coupons,savedAddress}:{savedAddress?:DeliveryAddress|null;coupons:boolean;payments:boolean;userId:string|null;login:(checkout?:boolean)=>void}) {
+function Shop({userId,login,payments,coupons,savedAddress}:{savedAddress?:DeliveryAddress|null;coupons:Coupon[];payments:boolean;userId:string|null;login:(checkout?:boolean)=>void}) {
   const draftKey='smart-burger-cart-'+userId;
   const orderKey='smart-burger-last-order-'+userId;
   const [area, setArea] = useState<Area>('cardapio');

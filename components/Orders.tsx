@@ -1,5 +1,5 @@
 'use client';
-import {orderTotal} from '../lib/coupons';
+import {orderTotal,type Coupon} from '../lib/coupons';
 import { api,errorMessage } from '../lib/api';
 import { useEffect,useRef,useState } from 'react';
 import { Icon } from './Icon';
@@ -30,7 +30,7 @@ function OrderTimeline({order}:{order:Order}) {
 }
 
 export function Orders({ coupons,order, code, onCode, onLookup, onCancel, busy, error, onBrowse }: {
-  coupons:boolean; order: Order | null; code: string; onCode: (value: string) => void; onLookup: (code: string) => Promise<void>;
+  coupons:Coupon[]; order: Order | null; code: string; onCode: (value: string) => void; onLookup: (code: string) => Promise<void>;
   onCancel: () => Promise<void>; busy: boolean; error: string; onBrowse: () => void;
 }) {
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -92,7 +92,7 @@ export function Orders({ coupons,order, code, onCode, onLookup, onCancel, busy, 
       <div className="order-history-detail" ref={detail}>{error && <p role="alert" className="inline-error">{error}</p>}{order ? <article className="order-detail"><div className="order-detail-top"><div className={`order-status-icon ${order.status}`}><Icon name={order.status === 'cancelado' ? 'close' : 'check'} size={28}/></div><div><span className="eyebrow">{order.status.toLocaleUpperCase('pt-BR')}</span><h2>{order.status === 'cancelado' ? 'Pedido cancelado.' : `Seu pedido, ${order.cliente}.`}</h2><p>{new Date(order.criado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</p></div></div><div className="order-code"><div><span>Seu código privado</span><code>{order.id}</code></div><button className="icon-button" aria-label="Copiar código do pedido" onClick={async () => { try { await navigator.clipboard.writeText(order.id); setCopied(true); setCopyError(''); setTimeout(() => setCopied(false), 2500); } catch { setCopyError('Selecione o código acima e copie manualmente.'); } }}><Icon name={copied ? 'check' : 'copy'}/></button></div><span className="sr-only" role="status">{copied ? 'Código copiado.' : ''}</span>{copyError && <p role="status">{copyError}</p>}<div className="order-line-items">{order.itens.map(item => <div key={item.nome}><span><b>{item.quantidade}×</b> {item.nome}</span><strong>{money(item.quantidade * item.preco_centavos)}</strong></div>)}</div><div className="order-total"><span>Total do pedido{order.cupom && " · "+order.cupom}</span><strong>{money(orderTotal(order.itens.reduce((sum, item) => sum + item.quantidade * item.preco_centavos, 0),order.cupom))}</strong></div><p className="checkout-note">{order.pagamento==='gratuito'?'Pedido gratuito':order.pagamento==='pago'?'Pagamento confirmado':order.pagamento==='pendente'?'Pagamento pendente':'Pagamento simulado'}</p>
         {order.observacao && <p>Observação: {order.observacao}</p>}
         <OrderTimeline order={order}/>
-        {coupons && order.cancelavel && !order.meio_pagamento && order.pagamento==='pendente' && order.status==='recebido' && <form key={'coupon-'+order.id} onSubmit={async e=>{
+        {coupons.length>0 && order.cancelavel && !order.meio_pagamento && order.pagamento==='pendente' && order.status==='recebido' && <form key={'coupon-'+order.id} onSubmit={async e=>{
           e.preventDefault();const cupom=new FormData(e.currentTarget).get('cupom');
           try{await api('/api/pagamento','PATCH',{id:order.id,cupom});await onLookup(order.id);}catch(err){setListError(errorMessage(err));}
         }}><label>Cupom de desconto<input name="cupom" maxLength={32} required/></label><button className="button secondary" disabled={busy}>Aplicar cupom</button></form>}

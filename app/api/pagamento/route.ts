@@ -1,4 +1,5 @@
-import {parseCoupon} from '../../../lib/coupons';
+import {isFreeCoupon,parseCoupon} from '../../../lib/coupons';
+import {enabledCoupons} from '../../../lib/coupon-config';
 import {db,fail,readBody} from '../../db';
 import {session} from '../../../lib/session';
 import {isUUID} from '../../../lib/validation';
@@ -19,6 +20,7 @@ export async function POST(req:Request){
       FROM pedidos p JOIN itens_pedido i ON i.pedido_id=p.id
       WHERE p.id=${id} AND p.usuario_id=${user.id} AND p.pagamento='pendente' AND p.status<>'cancelado' GROUP BY p.id`;
     if(!order)return fail('Pedido indisponível para pagamento.',409);
+    if(isFreeCoupon(order.cupom))return fail('Este pedido é gratuito.',409);
     if(order.pix_tentativa)return fail('Já existe um Pix para este pedido. Consulte-o em Meus pedidos.',409);
     if(order.checkout_url)return Response.json({url:order.checkout_url});
     const back=new URL('/api/pagamento/retorno?pedido='+id,process.env.APP_PUBLIC_URL).href;
@@ -43,13 +45,13 @@ export async function POST(req:Request){
 export async function PATCH(req:Request){
   const user=await session();
   if(!user)return fail('Entre para aplicar um cupom.',401);
-  if(process.env.TEST_COUPONS_ENABLED!=='true')return fail('Cupons de teste desativados.',403);
   const b=await readBody(req).catch(()=>null) as Record<string,unknown>|null;
   if(!isUUID(b?.id))return fail('Pedido inválido.');
   let coupon;
   try{coupon=parseCoupon(b.cupom);}catch{return fail('Cupom inválido.');}
   if(!coupon)return fail('Informe o cupom.');
-  const rows=await db()`UPDATE pedidos SET cupom=${coupon},pagamento=CASE WHEN ${coupon}='freall' THEN 'gratuito' ELSE pagamento END
+  if(!enabledCoupons().includes(coupon))return fail('Cupom indisponível.',403);
+  const rows=await db()`UPDATE pedidos SET cupom=${coupon},pagamento=CASE WHEN ${isFreeCoupon(coupon)} THEN 'gratuito' ELSE pagamento END
     WHERE id=${b.id} AND usuario_id=${user.id} AND pagamento='pendente' AND checkout_url IS NULL AND pix_tentativa IS NULL AND status='recebido' RETURNING id`;
   return rows.length?Response.json({ok:true}):fail('Só é possível aplicar o cupom antes de abrir o pagamento.',409);
 }

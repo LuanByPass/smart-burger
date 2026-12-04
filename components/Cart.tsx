@@ -9,9 +9,11 @@ import { money, type Product } from '../lib/types';
 
 import type {DeliveryAddress} from '../lib/delivery';
 
+import type {Coupon} from '../lib/coupons';
+
 export type CartProps = {
   savedAddress?:DeliveryAddress|null;
-  coupons:boolean; payments:boolean; guided?:boolean;
+  coupons:Coupon[]; payments:boolean; guided?:boolean;
   products: Product[];
   cart: Record<number, number>;
   onQuantity: (id: number, delta: number) => void;

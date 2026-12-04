@@ -1,4 +1,5 @@
-import {parseCoupon} from '../../../lib/coupons';
+import {isFreeCoupon,parseCoupon} from '../../../lib/coupons';
+import {enabledCoupons} from '../../../lib/coupon-config';
 import {checkoutConfigured} from '../../../lib/mercado-pago';
 import { session } from '../../../lib/session';
 import { checkDeliveryCEP, deliveryDetails } from '../../../lib/delivery';
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
     const orders=await db()`SELECT p.id,p.status,p.pagamento,p.criado_em,p.modalidade,
       count(i.id)::int AS linhas,COALESCE(SUM(i.quantidade),0)::int AS quantidade,
       (array_agg(COALESCE(i.nome_produto,pr.nome) ORDER BY i.id))[1] AS primeiro_item,
-      CASE p.cupom WHEN 'freall' THEN 0 WHEN '1cent' THEN 1
+      CASE WHEN p.cupom IN ('freall','alanna') THEN 0 WHEN p.cupom='1cent' THEN 1
         ELSE COALESCE(SUM(i.preco_centavos::bigint*i.quantidade),0) END AS total
       FROM pedidos p LEFT JOIN itens_pedido i ON i.pedido_id=p.id
       LEFT JOIN produtos pr ON pr.id=i.produto_id
@@ -53,7 +54,7 @@ export async function POST(request: Request) {
   try {
     const body = await readBody(request) as Record<string,unknown>;
     coupon=parseCoupon(body.cupom);
-    if(coupon && process.env.TEST_COUPONS_ENABLED!=='true')return fail('Cupom de teste desativado.');
+    if(coupon && !enabledCoupons().includes(coupon))return fail('Cupom indisponível.');
     order = validateOrder({...body,cliente:user.nome});
     const useSaved = body.modalidade==='delivery' && body.enderecoCadastrado===true;
     if (useSaved && !user.endereco_padrao) return fail('Cadastre um endereço no perfil ou escolha um endereço alternativo.');
@@ -74,7 +75,7 @@ export async function POST(request: Request) {
         JOIN produtos pr ON pr.id = e.id WHERE pr.ativo
       ), novo AS (
         INSERT INTO pedidos (id, cliente,usuario_id,modalidade,endereco,whatsapp,cupom,pagamento)
-        SELECT ${id}::uuid, ${order.cliente}, ${user.id}, ${details.modalidade}, ${details.endereco ? JSON.stringify(details.endereco) : null}::jsonb, ${details.whatsapp}, ${coupon}, ${coupon==="freall"?"gratuito":checkoutConfigured() ? "pendente" : "simulado"}
+        SELECT ${id}::uuid, ${order.cliente}, ${user.id}, ${details.modalidade}, ${details.endereco ? JSON.stringify(details.endereco) : null}::jsonb, ${details.whatsapp}, ${coupon}, ${isFreeCoupon(coupon)?"gratuito":checkoutConfigured() ? "pendente" : "simulado"}
         WHERE (SELECT COUNT(*) FROM validos) = ${order.itens.length}
         RETURNING id,status,whatsapp
       ), salvos AS (
